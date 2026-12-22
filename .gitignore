@@ -1,0 +1,13 @@
+.terraform/
+*.tfstate*
+*.tfvars*
+*.tfplan
+tfplan*
+*.hcl.local
+*.log
+*.pem
+.env*
+backend.tf
+*.s3.tfbackend
+override.tf
+*_override.tf
