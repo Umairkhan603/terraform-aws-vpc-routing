@@ -57,3 +57,13 @@ A separate, explicitly authorized setup would bootstrap a private, encrypted, ve
 ## Measured result
 
 [Run 51145469855](https://github.com/Umairkhan603/terraform-vpc-routing/actions/runs/51145469855) on revision 43989b8 and the Windows run both passed all three tests. The mock plan reported 13 additions, zero changes and zero deletions. Those additions were one VPC, four subnets, one internet gateway, two route tables, one default route and four associations. The verbose log includes an expected planning failure for the duplicate-zone case.
+
+## Catching a real mistake
+
+In a separate copy I pointed both private subnets at the public table. The layout check still passed because every CIDR and zone was correct. The connection test failed with "A subnet is missing or attached to the wrong route table." The final CI step repeats that experiment in a temporary directory on the disposable runner. It requires that specific failure before it reports success.
+
+The lock file includes Linux and Windows AMD64 checksums. If you change provider versions, regenerate both with Terraform before committing the lock file:
+
+```bash
+terraform providers lock -platform=linux_amd64 -platform=windows_amd64
+```

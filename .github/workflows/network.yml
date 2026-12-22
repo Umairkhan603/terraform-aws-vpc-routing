@@ -21,3 +21,4 @@ jobs:
       - run: terraform init -backend=false -input=false -lockfile=readonly
       - run: terraform validate
       - run: terraform test -no-color -verbose
+      - run: bash check-misroute.sh
