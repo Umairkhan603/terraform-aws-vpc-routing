@@ -1,6 +1,22 @@
-# What makes a subnet public?
+# AWS VPC Routing with Terraform
 
-I wanted a way to catch a routing mistake before it reached AWS. A subnet called “private” can still point at the wrong route table, so the tests follow each subnet ID to its table and check where the default route goes.
+[![CI](https://github.com/Umairkhan603/terraform-aws-vpc-routing/actions/workflows/network.yml/badge.svg?branch=main)](https://github.com/Umairkhan603/terraform-aws-vpc-routing/actions/workflows/network.yml)
+
+[Inspect the network](#run-the-checks) · [Source](main.tf) · [Tests](tests/routing.tftest.hcl)
+
+I pointed a private subnet at the public route table on purpose. The CIDR checks still passed. The test that followed the subnet’s actual route table ID caught the mistake.
+
+> **Test result**  Three Terraform tests passed with a mock provider. The plan proposed 13 additions, zero changes and zero deletions. A separate check rejected the misrouted copy. [View the run](https://github.com/Umairkhan603/terraform-aws-vpc-routing/actions/runs/51147160969)
+
+## What I check in a network review
+
+| Question | Where to look |
+| --- | --- |
+| Are both zones represented? | The four subnet addresses and their zone assignments |
+| Which table does each subnet actually use? | The association IDs in the mock state |
+| Where does outbound traffic go? | The public table’s default route and gateway ID |
+
+The [regression script](check-misroute.sh) changes a temporary copy and checks for the exact association failure. It leaves the original Terraform configuration untouched.
 
 ## The network
 
@@ -28,8 +44,8 @@ The VPC is 10.20.0.0/16. Every subnet has an explicit association. Only the publ
 Install Terraform 1.9.8 and Git. The first initialization needs registry access for the AWS provider. No AWS account or credentials are needed for this exercise.
 
 ```bash
-git clone https://github.com/Umairkhan603/terraform-vpc-routing.git
-cd terraform-vpc-routing
+git clone https://github.com/Umairkhan603/terraform-aws-vpc-routing.git
+cd terraform-aws-vpc-routing
 terraform fmt -check -recursive
 terraform init -backend=false -input=false
 terraform validate
@@ -54,11 +70,11 @@ A separate, explicitly authorized setup would bootstrap a private, encrypted, ve
 - **Zone validation** — supply two distinct standard us-east-1 zone names. This checks their format only.
 - **Unexpected replacement** — compare the for_each keys and immutable subnet attributes before approving any real plan. A renamed key can change the resource address.
 
-## Measured result
+## Reading the test output
 
-[Run 51145469855](https://github.com/Umairkhan603/terraform-vpc-routing/actions/runs/51145469855) on revision 43989b8 and the Windows run both passed all three tests. The mock plan reported 13 additions, zero changes and zero deletions. Those additions were one VPC, four subnets, one internet gateway, two route tables, one default route and four associations. The verbose log includes an expected planning failure for the duplicate-zone case.
+[Run 51145469855](https://github.com/Umairkhan603/terraform-aws-vpc-routing/actions/runs/51145469855) on revision 43989b8 and the Windows run both passed all three tests. The mock plan reported 13 additions, zero changes and zero deletions. Those additions were one VPC, four subnets, one internet gateway, two route tables, one default route and four associations. The verbose log includes an expected planning failure for the duplicate-zone case.
 
-## Catching a real mistake
+## Keeping the regression test reproducible
 
 In a separate copy I pointed both private subnets at the public table. The layout check still passed because every CIDR and zone was correct. The connection test failed with "A subnet is missing or attached to the wrong route table." The final CI step repeats that experiment in a temporary directory on the disposable runner. It requires that specific failure before it reports success.
 
@@ -67,3 +83,7 @@ The lock file includes Linux and Windows AMD64 checksums. If you change provider
 ```bash
 terraform providers lock -platform=linux_amd64 -platform=windows_amd64
 ```
+
+## More projects
+
+[Minikube on Docker and KVM](https://github.com/Umairkhan603/minikube-docker-vs-kvm) · [Stockroom · Docker Releases and Rollbacks](https://github.com/Umairkhan603/stockroom-docker-releases) · [Stockroom · NGINX Outage Recovery](https://github.com/Umairkhan603/stockroom-nginx-recovery) · [ECS Fargate · Load Balancing and Failover](https://github.com/Umairkhan603/ecs-fargate-load-balancing) · [Stockroom · Serverless Inventory API](https://github.com/Umairkhan603/stockroom-inventory-api)
